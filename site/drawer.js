@@ -133,7 +133,9 @@ document.addEventListener("click", (e) => {
 const clip = (s, max = 220) => (s.length <= max ? s : s.slice(0, s.lastIndexOf(" ", max)) + " …");
 export const codetip = $("codetip");
 document.addEventListener("pointermove", (e) => {
-  const tk = e.target.closest?.(".tk[data-tip]"), ln = e.target.closest?.("pre.lean .ln");
+  // a definition shown with its hand-written reading has no automatic hover text: the reading says the same, better
+  const paired = e.target.closest?.("#statement.explained .def-block");
+  const tk = paired ? null : e.target.closest?.(".tk[data-tip]"), ln = e.target.closest?.("pre.lean .ln");
   if (ln && ln.closest("#drawer")) $("drawer-spoken").textContent = ln.dataset.say ? `Word for word: ${clip(ln.dataset.say)}` : "";
   const cell = e.target.closest?.("[data-chain]");
   if (!cell && !tk && !(ln && !ln.closest("#drawer") && ln.dataset.say)) { codetip.hidden = true; return; }

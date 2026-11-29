@@ -94,6 +94,8 @@ pre.lean .cm code { color: var(--ink); font: inherit; }
 .reading dt { color: var(--ink-2); font-size: 0.88rem; padding-top: 0.1em; }
 .reading dd { margin: 0; }
 .reading [data-k] { cursor: default; }
+#statement.explained .def-block .tk { cursor: default; }
+#statement.explained .def-block .var { text-decoration: none; }
 .def-block .paired { background: var(--mark); }
 .explain-toggle { color: var(--ink); cursor: pointer; }
 #statement:not(.explained) .explain-only, #statement.explained .plain { display: none; }
