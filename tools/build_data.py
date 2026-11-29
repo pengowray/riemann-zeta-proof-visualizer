@@ -126,8 +126,8 @@ def is_prime(n):
 def longest_number(rows, part=None, decimal=False):
     """The longest run of digits in a numeric literal in the modules (of one top-level directory, when `part`
     is given): its digits as written, the module it is in, how many modules have it, and whether it is prime.
-    With `decimal`, the literal with a decimal point that has the most digits instead, when it has more digits
-    than the longest run; "digits" counts the digits on both sides of the point."""
+    With `decimal`, the literal with a decimal point that has the most digits instead; "digits" counts the
+    digits on both sides of the point."""
     key = "mxd" if decimal else "mx"
     digits = lambda text: len(text.replace(".", ""))
     found = [(digits(r[key]), float(r[key]), r[key], i) for i, r in enumerate(rows)
@@ -137,10 +137,7 @@ def longest_number(rows, part=None, decimal=False):
     size, _, text, _ = max(found)
     holders = [i for _n, _v, t, i in found if t == text]
     out = {"text": text, "digits": size, "module": holders[0], "modules": len(holders), **({"part": part} if part else {})}
-    if decimal:
-        whole = longest_number(rows, part)
-        return out if not whole or size > whole["digits"] else None
-    return {**out, "prime": is_prime(int(text))}
+    return out if decimal else {**out, "prime": is_prime(int(text))}
 
 
 def main():
@@ -784,8 +781,8 @@ def main():
             # the rewrite keeps its new mathematics in New/ and what it takes as known in Lib/
             "longestNumberParts": [x for x in (longest_number(rows, part) for part in ("New", "Lib")) if x]
             if {"New", "Lib"} <= {r["p"].split("/")[0] for r in rows} else [],
-            # decimals with more digits than the longest number of the whole source, or of their part
-            "longerDecimals": [x for x in (longest_number(rows, part, True) for part in
+            # the longest decimal of the whole source, then of each part
+            "longestDecimals": [x for x in (longest_number(rows, part, True) for part in
                                            ((None, "New", "Lib") if {"New", "Lib"} <= {r["p"].split("/")[0] for r in rows} else (None,))) if x],
             "buildSeconds": round(sum(build_seconds.values())),
             "buildMeasured": len(build_seconds),
