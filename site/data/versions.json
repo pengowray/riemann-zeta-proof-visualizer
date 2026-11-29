@@ -1,8 +1,8 @@
 [
  {
+  "primary": true,
   "id": "original",
   "label": "Original release",
-  "primary": true,
   "family": "Original",
   "short": "Release",
   "repo": "leanprover-community/riemann-hypothesis",

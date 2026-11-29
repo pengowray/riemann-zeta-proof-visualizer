@@ -97,6 +97,45 @@ def compare_versions(before, after):
     }
 
 
+def is_prime(n):
+    """Miller-Rabin with the first 40 primes as bases: exact below 3.3e24, and beyond that a
+    composite passes with probability under 4^-40."""
+    bases = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
+             101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173]
+    if n < 2:
+        return False
+    for p in bases:
+        if n % p == 0:
+            return n == p
+    d, s = n - 1, 0
+    while d % 2 == 0:
+        d, s = d // 2, s + 1
+    for a in bases:
+        x = pow(a, d, n)
+        if x in (1, n - 1):
+            continue
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def longest_number(rows, part=None):
+    """The longest run of digits in the modules (of one top-level directory, when `part` is given):
+    its digits as written, the module it is in, how many modules have a number that long, and whether it is prime."""
+    found = [(len(r.get("mx", "")), r.get("mx", ""), i) for i, r in enumerate(rows)
+             if r.get("mx") and (part is None or r["p"].split("/")[0] == part)]
+    if not found:
+        return None
+    size, text, _ = max(found)
+    holders = [i for n, t, i in found if t == text]
+    return {"text": text, "module": holders[0], "modules": len(holders), "prime": is_prime(int(text)),
+            **({"part": part} if part else {})}
+
+
 def main():
     cache, labels_dir, out = sys.argv[1:4]
     # optional: --source FILE (JSON describing where the code is published, copied into meta.json)
@@ -734,6 +773,10 @@ def main():
             "modulesWithMacro": sum(1 for r in rows if r["mc"]),
             "longLiterals": sum(r["ln"] for r in rows),
             "modulesWithLongLiterals": sum(1 for r in rows if r["ln"]),
+            "longestNumber": longest_number(rows),
+            # the rewrite keeps its new mathematics in New/ and what it takes as known in Lib/
+            "longestNumberParts": [x for x in (longest_number(rows, part) for part in ("New", "Lib")) if x]
+            if {"New", "Lib"} <= {r["p"].split("/")[0] for r in rows} else [],
             "buildSeconds": round(sum(build_seconds.values())),
             "buildMeasured": len(build_seconds),
             "fieldByKeywords": by_keywords,

@@ -275,7 +275,7 @@ button.link:hover { text-decoration: underline; }
 td.mono { font-family: var(--mono); font-size: 0.85em; }
 
 /* lists of counts in the body of the page, laid out like the hero's facts */
-dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 10px 0 14px; }
+dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 18px; margin: 10px 0 14px; }
 dl.facts dt { color: var(--ink-2); }
 dl.facts dd { margin: 0; }
 @media (max-width: 700px) { dl.facts { grid-template-columns: 1fr; } dl.facts dd { margin-bottom: 6px; } }
@@ -360,3 +360,5 @@ body.map-full #map { position: fixed; inset: 0; z-index: 50; margin: 0; max-widt
 #version-pick .other-versions a { font-size: 0.82rem; }
 #versions .other-versions { grid-column: 1 / -1; }
 #versions .other-versions a { margin-top: 4px; font-size: 0.85rem; }
+.long-number, dl.facts button.link { overflow-wrap: anywhere; }
+dl.facts button.link { display: inline; text-align: left; }

@@ -322,9 +322,18 @@ export function renderCharts() {
   const tc = Object.fromEntries(meta.tactics);
   const longDigits = d3.sum(col.digits, (d) => (d >= 20 ? 1 : 0));
   const step = (name, does) => `<code>${name}</code> (${does}) ${fmt(tc[name] || 0)}`;
+  // the longest run of digits 0-9: one row for the whole source, or one row each for New/ and Lib/ when the
+  // source has both and the longest of all is in one of them
+  const longest = (x) => `<span class="mono long-number">${x.text}</span> (${plural(x.text.length, "digit")}, ${x.prime ? "prime" : "not prime"}) in <button type="button" class="link" data-open="${x.module}">${esc(pathOf(x.module))}</button>${x.modules > 1 ? ` and ${plural(x.modules - 1, "other module")}` : ""}`;
+  const T0 = meta.totals;
+  const parts = T0.longestNumberParts || [];
+  const longestRows = !T0.longestNumber ? []
+    : [...(parts.some((x) => x.text === T0.longestNumber.text) ? [] : [["Longest number", longest(T0.longestNumber)]]),
+      ...parts.map((x) => [`Longest number in ${x.part}`, longest(x)])];
   $("numbers-facts").innerHTML = [
     ["Numeric literals, such as 2 or 1/2", `<b>${fmt(meta.totals.literals)}</b>, about ${Math.round(meta.totals.literals / N)} per module`],
     ["Literals with seven or more digits", `<b>${fmt(meta.totals.longLiterals)}</b>${meta.totals.longLiterals ? `, in ${plural(meta.totals.modulesWithLongLiterals, "module")}` : ""}`],
+    ...longestRows,
     ["Modules where 20% or more of the characters are digits", `<b>${fmt(longDigits)}</b> of ${fmt(N)}`],
     ["Uses of <code>native_decide</code>", `<b>${fmt(tc.native_decide || 0)}</b>`],
     ["Uses of <code>decide</code>", `<b>${fmt(tc.decide || 0)}</b>`],
