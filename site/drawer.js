@@ -36,7 +36,7 @@ export async function openModule(i) {
     <div id="drawer-outline"></div>
     <h3>Source</h3>
     <pre class="lean" id="drawer-code">Loading the module from GitHub…</pre>
-    <p class="spoken" id="drawer-spoken">Point at a line to read it aloud in words.</p>`;
+    <p class="spoken" id="drawer-spoken">Point at a line to see it word for word.</p>`;
   try {
     const res = await fetch(rawUrl(path));
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
@@ -129,15 +129,15 @@ document.addEventListener("click", (e) => {
 });
 
 // hover text for Lean code, shared by every code block
-/** A long line read aloud would cover the code it describes, so it is cut at a word boundary. */
+/** A long line written out in words would cover the code it describes, so it is cut at a word boundary. */
 const clip = (s, max = 220) => (s.length <= max ? s : s.slice(0, s.lastIndexOf(" ", max)) + " …");
 export const codetip = $("codetip");
 document.addEventListener("pointermove", (e) => {
   const tk = e.target.closest?.(".tk[data-tip]"), ln = e.target.closest?.("pre.lean .ln");
-  if (ln && ln.closest("#drawer")) $("drawer-spoken").textContent = ln.dataset.say ? `Read aloud: ${clip(ln.dataset.say)}` : "";
+  if (ln && ln.closest("#drawer")) $("drawer-spoken").textContent = ln.dataset.say ? `Word for word: ${clip(ln.dataset.say)}` : "";
   const cell = e.target.closest?.("[data-chain]");
   if (!cell && !tk && !(ln && !ln.closest("#drawer") && ln.dataset.say)) { codetip.hidden = true; return; }
-  codetip.innerHTML = cell ? chainTip(+cell.dataset.chain) : (tk ? esc(tk.dataset.tip) : "") + (ln && !ln.closest("#drawer") && ln.dataset.say ? `<span class="say">Read aloud: ${esc(clip(ln.dataset.say))}</span>` : "");
+  codetip.innerHTML = cell ? chainTip(+cell.dataset.chain) : (tk ? esc(tk.dataset.tip) : "") + (ln && !ln.closest("#drawer") && ln.dataset.say ? `<span class="say">Word for word: ${esc(clip(ln.dataset.say))}</span>` : "");
   codetip.hidden = false;
   codetip.style.left = Math.min(e.clientX + 14, innerWidth - codetip.offsetWidth - 8) + "px";
   codetip.style.top = (e.clientY + 20 + codetip.offsetHeight > innerHeight ? e.clientY - codetip.offsetHeight - 10 : e.clientY + 20) + "px";

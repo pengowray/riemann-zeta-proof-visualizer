@@ -1,6 +1,7 @@
 // Entry point: the hero, the term chips and search, the previews, and the table of contents.
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7.9.0/+esm";
 import { renderLean } from "./speech.js";
+import { renderStatements } from "./readings.js";
 import { drawZeta } from "./zeta.js";
 import { VERSION, SOURCE, REPO, listed, PARTS, partOf, HAS_COMMENTS, ORIGINAL, SETTINGS, hasFeature, versionUrl, dateFmt, moduleFamily, rawUrl, $, fmt, pct, bytesFmt, plural, esc, meta, N, col, dirs, leafDir, darkQuery, state, names, namesReady, termsReady } from "./data.js";
 import { recolour, requestDraw, refreshMini, countMask, maskWhere, setMask, setPreview, renderLegend, chainMask, chainLabel } from "./map.js";
@@ -84,12 +85,18 @@ $("facts").innerHTML = [
 const zerosSeen = drawZeta($("zeta"), 60, (t) => { $("zeta-t").textContent = t.toFixed(1).padStart(4, " "); });
 $("zeta-zeros").textContent = `The ${zerosSeen.length} zeros up to t = 60 are at t ≈ ${zerosSeen.map((z) => z.toFixed(2)).join(", ")}.`;
 
-for (const [id, path] of [["code-statements", SETTINGS.statements], ["code-main", SETTINGS.main]]) {
+for (const [id, path, render] of [["code-statements", SETTINGS.statements, renderStatements], ["code-main", SETTINGS.main, renderLean]]) {
   $(id + "-name").textContent = path;
   fetch(rawUrl(path)).then((r) => { if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.text(); })
-    .then((t) => { $(id).innerHTML = renderLean(t.trimEnd()); })
+    .then((t) => { $(id).innerHTML = render(t.trimEnd()); })
     .catch((err) => { $(id).textContent = `Couldn't load ${path} from GitHub: ${err.message}`; });
 }
+// "Explain each definition" shows or hides the wording under each definition; the choice is kept for the next visit
+const explain = $("explain");
+const setExplained = () => $("statement").classList.toggle("explained", explain.checked);
+try { explain.checked = localStorage.getItem("explain") !== "0"; } catch {}
+setExplained();
+explain.onchange = () => { setExplained(); try { localStorage.setItem("explain", explain.checked ? "1" : "0"); } catch {} };
 
 // ---------------------------------------------------------------- terms and search
 const termsEl = $("terms");

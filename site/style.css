@@ -7,6 +7,7 @@
 }
 :root {
   color-scheme: light;
+  --comment: #55612a;
   --paper: #f6f2e8;
   --paper-2: #efe9db;
   --paper-3: #e6dfcd;
@@ -22,6 +23,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
+    --comment: #a8b77f;
     --paper: #171612;
     --paper-2: #1f1d18;
     --paper-3: #2a2720;
@@ -69,11 +71,33 @@ p { max-width: 46em; margin: 0 0 12px; }
 #facts dd { margin: 0; }
 #facts dd b { font-weight: 600; }
 
-.code-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; margin: 16px 0; }
+/* Statements.lean and Main.lean are one above the other: their lines run to 100 characters, which two columns cannot fit */
+.code-pair { display: grid; gap: 16px; margin: 16px 0; }
 .codebox { margin: 0; min-width: 0; }
+.codebox figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 pre.lean { margin: 4px 0 0; padding: 12px 14px; background: var(--paper-2); overflow: auto; line-height: 1.55; font-size: 0.8rem; max-height: 70vh; tab-size: 2; }
-pre.lean .ln { display: block; min-height: 1.55em; }
+/* a line wider than the box wraps, and the wrapped part is indented 4 deeper than the line itself, so it cannot be taken for a new line of Lean */
+pre.lean .ln { display: block; min-height: 1.55em; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc((var(--ind, 0) + 4) * 1ch); text-indent: calc((var(--ind, 0) + 4) * -1ch); }
 pre.lean .ln:hover { background: var(--paper-3); }
+/* comments have their own colour; code quoted inside a comment is the colour of code */
+pre.lean .cm { color: var(--comment); }
+pre.lean .cm b { font-weight: 700; }
+pre.lean .cm code { color: var(--ink); font: inherit; }
+/* Statements.lean with a wording under each definition. The blocks share one background, so with the wordings hidden they read as the plain file. */
+.lean-chunks { margin-top: 4px; background: var(--paper-2); }
+.lean-chunks pre.lean { margin: 0; max-height: none; background: none; padding-top: 0; padding-bottom: 0; }
+.lean-chunks > :first-child, .lean-chunks > :first-child pre.lean { padding-top: 12px; }
+.lean-chunks > :last-child:not(.def-block), #statement:not(.explained) .lean-chunks > .def-block:last-child pre.lean { padding-bottom: 12px; }
+.lean-chunks .ln:hover { background: none; }
+.reading { display: none; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 6px 0 0; padding: 10px 14px 14px; background: var(--paper); }
+#statement.explained .reading { display: grid; }
+.reading dt { color: var(--ink-2); font-size: 0.88rem; padding-top: 0.1em; }
+.reading dd { margin: 0; }
+.reading [data-k] { cursor: default; }
+.def-block .paired { background: var(--mark); }
+.explain-toggle { color: var(--ink); cursor: pointer; }
+#statement:not(.explained) .explain-only, #statement.explained .plain { display: none; }
+@media (max-width: 700px) { .reading { grid-template-columns: 1fr; } .reading dd { margin-bottom: 6px; } }
 pre.lean .kw { color: var(--accent); }
 pre.lean .sym { color: var(--ink); }
 pre.lean .var { text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
@@ -311,8 +335,9 @@ body.map-full #map { position: fixed; inset: 0; z-index: 50; margin: 0; max-widt
 /* full screen keeps the controls at the width they have on the page, so they stay where the reader saw them */
 #map:fullscreen .controls, body.map-full #map .controls, #map:fullscreen #legend, body.map-full #map #legend { width: min(100%, var(--map-controls-width, 100%)); }
 
-/* the Riemann quotation under the opening paragraph */
-.epigraph { margin: 18px 0 0; }
+/* the Riemann quotation, a second figure under the zeta curve */
+.hero-side { display: grid; gap: 28px; min-width: 0; }
+.epigraph { margin: 0; }
 .epigraph blockquote { margin: 0; }
 .epigraph blockquote p { margin: 0; }
 .epigraph blockquote p[lang="de"] { font-style: italic; font-size: 1.1rem; }

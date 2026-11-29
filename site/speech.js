@@ -1,4 +1,4 @@
-// Reading Lean aloud: names for symbols, Greek letters and common types, and a
+// Lean in words: names for symbols, Greek letters and common types, and a
 // renderer that wraps each token of a Lean source text in a span carrying its reading.
 
 // symbol: [how to say it, what it means in Lean/Mathlib (optional)]
@@ -140,61 +140,107 @@ function escapeHtml(s) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 }
 
+/** [start, end) of every comment in the text: `--` to the end of the line, and `/- … -/`, which nests and may span lines. */
+function commentRanges(text) {
+  const ranges = [], n = text.length;
+  let i = 0;
+  while (i < n) {
+    const two = text.substr(i, 2);
+    if (text[i] === '"') { for (i++; i < n && text[i] !== '"'; i++) if (text[i] === "\\") i++; i++; }
+    else if (two === "--") { const e = text.indexOf("\n", i), end = e < 0 ? n : e; ranges.push([i, end]); i = end; }
+    else if (two === "/-") {
+      let depth = 1, j = i + 2;
+      while (j < n && depth) {
+        const t = text.substr(j, 2);
+        if (t === "/-") { depth++; j += 2; } else if (t === "-/") { depth--; j += 2; } else j++;
+      }
+      ranges.push([i, j]); i = j;
+    } else i++;
+  }
+  return ranges;
+}
+
+/** Comment text as HTML. Lean's doc comments are Markdown: `**bold**` and `` `code` `` are formatted and their marks stay visible. */
+function commentHtml(s) {
+  return escapeHtml(s).replace(/`([^`]+)`|\*\*([^*]+)\*\*/g, (m, code, bold) => (code !== undefined ? "`<code>" + code + "</code>`" : "**<b>" + bold + "</b>**"));
+}
+
 /**
  * Render Lean source as HTML. Each line is a <span class="ln" data-say="…"> holding the
- * line read aloud; tokens with a known reading are <span class="tk" data-tip="…">.
+ * line written out in words; tokens with a known reading are <span class="tk" data-tip="…">.
+ * `marks` is an optional list of {start, end, k}, sorted by start: a token that starts inside
+ * a mark gets data-k="k", which pairs it with words of a hand-written reading (see readings.js).
  */
-export function renderLean(text) {
+export function renderLean(text, marks = []) {
   const binders = findBinders(text);
-  let offset = 0;
+  const comments = commentRanges(text);
+  let offset = 0, ci = 0, mi = 0;
   const lines = text.split("\n");
   const html = [];
   for (const line of lines) {
     let out = "";
     const said = [];
-    TOKEN_RE.lastIndex = 0;
-    let m;
-    while ((m = TOKEN_RE.exec(line))) {
-      const tok = m[0];
-      const pos = offset + m.index;
-      if (/^\s+$/.test(tok)) { out += tok; continue; }
-      let tip = "", say = tok, cls = "";
-      if (m[1]) { cls = "cm"; say = ""; }
-      else if (SYMBOLS[tok]) {
-        const [name, meaning] = SYMBOLS[tok];
-        say = name; cls = "sym";
-        tip = name ? `${tok}  “${name}”${meaning ? ". " + meaning : ""}` : "";
-      } else if (KEYWORDS[tok]) { cls = "kw"; tip = `${tok}: ${KEYWORDS[tok]}`; }
-      else if (/^[\p{L}_𝔸𝓞𝒪𝕜𝔹𝕎𝔭𝔮𝔪𝔞𝔟𝔤]/u.test(tok)) {
-        say = sayIdent(tok);
-        let binder = null;
-        for (const b of binders) {
-          if (b.pos > pos) break;
-          if (b.name === tok) binder = b;
-        }
-        const parts = [];
-        if (say !== tok) parts.push(`${tok}  “${say}”`);
-        if (binder) {
-          const gloss = glossType(binder.type);
-          parts.push(`${tok} : ${binder.type}${gloss ? "  (" + gloss + ")" : ""}`);
-          cls = "var";
-        } else if (tok.length === 1 && GREEK[tok]) cls = "var";
-        if (SYMBOLS[tok]?.[1]) parts.push(SYMBOLS[tok][1]);
-        tip = parts.join("\n");
-      } else if (tok === "(" || tok === ")" || tok === "," || tok === "[" || tok === "]" || tok === "{" || tok === "}") say = tok === "," ? "," : "";
-      else if (tok === ":") say = "of type";
-      else if (tok === "/") say = "over";
-      else if (tok === "*") say = "times";
-      else if (tok === "+") say = "plus";
-      else if (tok === "-") say = "minus";
-      else if (tok === "^") say = "to the power";
-      else if (tok === "|") say = "or else";
-      if (say) said.push(say);
-      const esc = escapeHtml(tok);
-      out += tip || cls ? `<span class="tk ${cls}"${tip ? ` data-tip="${escapeHtml(tip)}"` : ""}>${esc}</span>` : esc;
+    const lineEnd = offset + line.length;
+    // the line as pieces that are either all comment or all code
+    const pieces = [];
+    let at = offset;
+    while (ci < comments.length && comments[ci][1] <= offset) ci++;
+    for (let c = ci; c < comments.length && comments[c][0] < lineEnd; c++) {
+      const a = Math.max(comments[c][0], offset), b = Math.min(comments[c][1], lineEnd);
+      if (a > at) pieces.push([at, a, false]);
+      if (b > a) pieces.push([a, b, true]);
+      at = Math.max(at, b);
+    }
+    if (at < lineEnd) pieces.push([at, lineEnd, false]);
+    for (const [a, b, isComment] of pieces) {
+      const part = text.slice(a, b);
+      if (isComment) { out += `<span class="cm">${commentHtml(part)}</span>`; continue; }
+      TOKEN_RE.lastIndex = 0;
+      let m;
+      while ((m = TOKEN_RE.exec(part))) {
+        const tok = m[0];
+        const pos = a + m.index;
+        if (/^\s+$/.test(tok)) { out += tok; continue; }
+        let tip = "", say = tok, cls = "";
+        if (SYMBOLS[tok]) {
+          const [name, meaning] = SYMBOLS[tok];
+          say = name; cls = "sym";
+          tip = name ? `${tok}  “${name}”${meaning ? ". " + meaning : ""}` : "";
+        } else if (KEYWORDS[tok]) { cls = "kw"; tip = `${tok}: ${KEYWORDS[tok]}`; }
+        else if (/^[\p{L}_𝔸𝓞𝒪𝕜𝔹𝕎𝔭𝔮𝔪𝔞𝔟𝔤]/u.test(tok)) {
+          say = sayIdent(tok);
+          let binder = null;
+          for (const bd of binders) {
+            if (bd.pos > pos) break;
+            if (bd.name === tok) binder = bd;
+          }
+          const parts = [];
+          if (say !== tok) parts.push(`${tok}  “${say}”`);
+          if (binder) {
+            const gloss = glossType(binder.type);
+            parts.push(`${tok} : ${binder.type}${gloss ? "  (" + gloss + ")" : ""}`);
+            cls = "var";
+          } else if (tok.length === 1 && GREEK[tok]) cls = "var";
+          if (SYMBOLS[tok]?.[1]) parts.push(SYMBOLS[tok][1]);
+          tip = parts.join("\n");
+        } else if (tok === "(" || tok === ")" || tok === "," || tok === "[" || tok === "]" || tok === "{" || tok === "}") say = tok === "," ? "," : "";
+        else if (tok === ":") say = "of type";
+        else if (tok === "/") say = "over";
+        else if (tok === "*") say = "times";
+        else if (tok === "+") say = "plus";
+        else if (tok === "-") say = "minus";
+        else if (tok === "^") say = "to the power";
+        else if (tok === "|") say = "or else";
+        if (say) said.push(say);
+        while (mi < marks.length && marks[mi].end <= pos) mi++;
+        const k = mi < marks.length && marks[mi].start <= pos ? marks[mi].k : "";
+        const esc = escapeHtml(tok);
+        out += tip || cls || k ? `<span class="tk ${cls}"${tip ? ` data-tip="${escapeHtml(tip)}"` : ""}${k ? ` data-k="${k}"` : ""}>${esc}</span>` : esc;
+      }
     }
     const spoken = said.join(" ").replace(/\s+,/g, ",").replace(/\s+/g, " ").trim();
-    html.push(`<span class="ln" data-say="${escapeHtml(spoken)}">${out || " "}</span>`);
+    // --ind is the line's own indent: a line too long for the box wraps to an indent 4 deeper (see pre.lean .ln)
+    html.push(`<span class="ln" style="--ind:${line.length - line.trimStart().length}" data-say="${escapeHtml(spoken)}">${out || " "}</span>`);
     offset += line.length + 1;
   }
   return html.join("");

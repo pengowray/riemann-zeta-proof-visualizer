@@ -38,6 +38,13 @@
     <h1>The Lean proof of the Riemann Hypothesis, as a treemap</h1>
     <p class="lede" data-only="cleanup main grh compact jamesyc" id="version-lede"></p>
     <p class="lede" data-only="original">On 20 November 2026 Levent Alpöge released a Lean 4 formalization, written with Claude, that states and proves the Riemann Hypothesis and its generalization to Dirichlet <i>L</i>-functions. The source is 175,187 modules (a module is one <code>.lean</code> file). This page shows what is in them.</p>
+    <dl id="facts"></dl>
+  </div>
+  <div class="hero-side">
+    <figure class="hero-art">
+      <canvas id="zeta" width="460" height="460"></canvas>
+      <figcaption>The values ζ(½ + <i>it</i>) in the complex plane, for <i>t</i> from 0 to <span id="zeta-t">60</span>. The curve passes through 0 once for each zero of ζ on the critical line. <span id="zeta-zeros"></span></figcaption>
+    </figure>
     <figure class="epigraph">
       <blockquote>
         <p lang="de">Hiervon wäre allerdings ein strenger Beweis zu wünschen …</p>
@@ -45,12 +52,7 @@
       </blockquote>
       <figcaption>Bernhard Riemann, 1859, after writing that all the roots are very probably real. That statement is now called the Riemann Hypothesis.</figcaption>
     </figure>
-    <dl id="facts"></dl>
   </div>
-  <figure class="hero-art">
-    <canvas id="zeta" width="460" height="460"></canvas>
-    <figcaption>The values ζ(½ + <i>it</i>) in the complex plane, for <i>t</i> from 0 to <span id="zeta-t">60</span>. The curve passes through 0 once for each zero of ζ on the critical line. <span id="zeta-zeros"></span></figcaption>
-  </figure>
 </header>
 
 <section id="statement">
@@ -59,9 +61,9 @@
   <p data-only="main grh compact"><code>Main.lean</code> proves the Riemann Hypothesis and the Generalized Riemann Hypothesis for Dirichlet <i>L</i>-functions as five theorems, using only Lean's three standard axioms (<code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>). <code>Statements.lean</code> states the five theorems in Mathlib's terms. Both editions of the rewrite also have <code>Challenge.lean</code>, which states the same five theorems with <code>sorry</code> in place of each proof, so that a checker can compare the two files.</p>
   <p data-only="jamesyc" id="statement-gaps"></p>
   <p data-only="original"><code>Statements.lean</code> defines four propositions. <code>Main.lean</code> proves them, and Mathlib's own <code>RiemannHypothesis</code>, by citing theorems from the other 175,185 modules.</p>
-  <p class="hint hover-only">Point at a symbol to see how to say it and what type it has.</p>
+  <p class="hint hover-only">Point at a symbol to see how to say it and what type it has.<span class="explain-only"> Point at part of a definition to highlight the same part of its word-for-word reading.</span></p>
   <div class="code-pair">
-    <figure class="codebox"><figcaption id="code-statements-name"></figcaption><pre class="lean" id="code-statements"></pre></figure>
+    <figure class="codebox"><figcaption><span id="code-statements-name"></span> <label class="explain-toggle"><input type="checkbox" id="explain" checked> Explain each definition</label></figcaption><div class="lean-chunks" id="code-statements"></div></figure>
     <figure class="codebox"><figcaption id="code-main-name"></figcaption><pre class="lean" id="code-main"></pre></figure>
   </div>
   <p class="plain"><b>In words:</b> every zero of the Riemann zeta function, other than the trivial zeros −2, −4, −6, … , has real part ½. For every Dirichlet character χ, every zero of <i>L</i>(<i>s</i>, χ) with real part strictly between 0 and 1 has real part ½.</p>
