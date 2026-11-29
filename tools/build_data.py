@@ -124,7 +124,7 @@ def is_prime(n):
 
 
 def longest_number(rows, part=None):
-    """The longest run of digits in the modules (of one top-level directory, when `part` is given):
+    """The longest run of digits in a numeric literal in the modules (of one top-level directory, when `part` is given):
     its digits as written, the module it is in, how many modules have a number that long, and whether it is prime."""
     found = [(len(r.get("mx", "")), r.get("mx", ""), i) for i, r in enumerate(rows)
              if r.get("mx") and (part is None or r["p"].split("/")[0] == part)]

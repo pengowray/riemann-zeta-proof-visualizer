@@ -168,8 +168,9 @@ def scan_file(root, rel, prev_raw=b""):
         "ml": max((len(s) for s in text.split("\n")), default=0),
         "dg": digits,
         "ln": len(LONGNUM_RE.findall(maths)),
-        # the longest run of digits; of several with that many digits, the largest
-        "mx": max(NUM_RE.findall(maths), key=lambda x: (len(x), x), default=""),
+        # the longest run of digits in a numeric literal (digits in names such as h123 are left out, and
+        # 3.25 is the two runs 3 and 25); of several with that many digits, the largest
+        "mx": max((run for lit in LITERAL_RE.findall(maths) for run in lit.split(".")), key=lambda x: (len(x), x), default=""),
         "nl": len(LITERAL_RE.findall(maths)),
         "nt": len(NOTATION_RE.findall(nocomment)),
         "ntl": NOTATION_RE.findall(nocomment).count("local"),
