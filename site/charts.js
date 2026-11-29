@@ -324,12 +324,17 @@ export function renderCharts() {
   const step = (name, does) => `<code>${name}</code> (${does}) ${fmt(tc[name] || 0)}`;
   // the longest run of digits 0-9: one row for the whole source, or one row each for New/ and Lib/ when the
   // source has both and the longest of all is in one of them
-  const longest = (x) => `<span class="mono long-number">${x.text}</span> (${plural(x.text.length, "digit")}, ${x.prime ? "prime" : "not prime"}) in <button type="button" class="link" data-open="${x.module}">${esc(pathOf(x.module))}</button>${x.modules > 1 ? ` and ${plural(x.modules - 1, "other module")}` : ""}`;
+  const where = (x) => `in <button type="button" class="link" data-open="${x.module}">${esc(pathOf(x.module))}</button>${x.modules > 1 ? ` and ${plural(x.modules - 1, "other module")}` : ""}`;
+  // a decimal with more digits than the longest number: of its part when the rows are per part, else of the whole source
+  const decimalRow = (x) => [`Longest decimal${x.part ? ` in ${x.part}` : ""}`, `<span class="mono long-number">${x.text}</span> (${plural(x.digits, "digit")}) ${where(x)}`];
+  const longest = (x) => `<span class="mono long-number">${x.text}</span> (${plural(x.text.length, "digit")}, ${x.prime ? "prime" : "not prime"}) ${where(x)}`;
   const T0 = meta.totals;
   const parts = T0.longestNumberParts || [];
+  const perPart = parts.some((x) => x.text === T0.longestNumber?.text);
   const longestRows = !T0.longestNumber ? []
-    : [...(parts.some((x) => x.text === T0.longestNumber.text) ? [] : [["Longest number", longest(T0.longestNumber)]]),
-      ...parts.map((x) => [`Longest number in ${x.part}`, longest(x)])];
+    : [...(perPart ? [] : [["Longest number", longest(T0.longestNumber)]]),
+      ...parts.map((x) => [`Longest number in ${x.part}`, longest(x)]),
+      ...(T0.longerDecimals || []).filter((x) => (perPart ? x.part : !x.part)).map(decimalRow)];
   $("numbers-facts").innerHTML = [
     ["Numeric literals, such as 2 or 1/2", `<b>${fmt(meta.totals.literals)}</b>, about ${Math.round(meta.totals.literals / N)} per module`],
     ["Literals with seven or more digits", `<b>${fmt(meta.totals.longLiterals)}</b>${meta.totals.longLiterals ? `, in ${plural(meta.totals.modulesWithLongLiterals, "module")}` : ""}`],

@@ -123,17 +123,24 @@ def is_prime(n):
     return True
 
 
-def longest_number(rows, part=None):
-    """The longest run of digits in a numeric literal in the modules (of one top-level directory, when `part` is given):
-    its digits as written, the module it is in, how many modules have a number that long, and whether it is prime."""
-    found = [(len(r.get("mx", "")), r.get("mx", ""), i) for i, r in enumerate(rows)
-             if r.get("mx") and (part is None or r["p"].split("/")[0] == part)]
+def longest_number(rows, part=None, decimal=False):
+    """The longest run of digits in a numeric literal in the modules (of one top-level directory, when `part`
+    is given): its digits as written, the module it is in, how many modules have it, and whether it is prime.
+    With `decimal`, the literal with a decimal point that has the most digits instead, when it has more digits
+    than the longest run; "digits" counts the digits on both sides of the point."""
+    key = "mxd" if decimal else "mx"
+    digits = lambda text: len(text.replace(".", ""))
+    found = [(digits(r[key]), float(r[key]), r[key], i) for i, r in enumerate(rows)
+             if r.get(key) and (part is None or r["p"].split("/")[0] == part)]
     if not found:
         return None
-    size, text, _ = max(found)
-    holders = [i for n, t, i in found if t == text]
-    return {"text": text, "module": holders[0], "modules": len(holders), "prime": is_prime(int(text)),
-            **({"part": part} if part else {})}
+    size, _, text, _ = max(found)
+    holders = [i for _n, _v, t, i in found if t == text]
+    out = {"text": text, "digits": size, "module": holders[0], "modules": len(holders), **({"part": part} if part else {})}
+    if decimal:
+        whole = longest_number(rows, part)
+        return out if not whole or size > whole["digits"] else None
+    return {**out, "prime": is_prime(int(text))}
 
 
 def main():
@@ -777,6 +784,9 @@ def main():
             # the rewrite keeps its new mathematics in New/ and what it takes as known in Lib/
             "longestNumberParts": [x for x in (longest_number(rows, part) for part in ("New", "Lib")) if x]
             if {"New", "Lib"} <= {r["p"].split("/")[0] for r in rows} else [],
+            # decimals with more digits than the longest number of the whole source, or of their part
+            "longerDecimals": [x for x in (longest_number(rows, part, True) for part in
+                                           ((None, "New", "Lib") if {"New", "Lib"} <= {r["p"].split("/")[0] for r in rows} else (None,))) if x],
             "buildSeconds": round(sum(build_seconds.values())),
             "buildMeasured": len(build_seconds),
             "fieldByKeywords": by_keywords,

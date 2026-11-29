@@ -172,6 +172,8 @@ def scan_file(root, rel, prev_raw=b""):
         # 3.25 is the two runs 3 and 25); of several with that many digits, the largest
         "mx": max((run for lit in LITERAL_RE.findall(maths) for run in lit.split(".")), key=lambda x: (len(x), x), default=""),
         "nl": len(LITERAL_RE.findall(maths)),
+        # the decimal literal (one with a point, such as 3.25) with the most digits; of several, the largest
+        "mxd": max((lit for lit in LITERAL_RE.findall(maths) if "." in lit), key=lambda x: (len(x) - 1, float(x)), default=""),
         "nt": len(NOTATION_RE.findall(nocomment)),
         "ntl": NOTATION_RE.findall(nocomment).count("local"),
         "mc": len(MACRO_RE.findall(nocomment)),
